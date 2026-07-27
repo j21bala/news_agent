@@ -1,0 +1,18 @@
+FIELDS = [
+    "Fecha Ingreso",
+    "Originador",
+    "Enlace",
+    "Titular",
+    "Personas involucradas",
+    "Tipo de Documento",
+    "N° Documento",
+    "Cliente de BCS",
+    "Producto en BCS",
+    "Cliente de FIDU",
+    "Producto en FIDU",
+    "Estado",
+    "Resumen",
+    "Analisis Riesgo",
+    "Nivel Riesgo",
+    "Alertas SARLAFT",
+]
