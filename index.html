@@ -4,60 +4,36 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Generador de Informes SARLAFT</title>
-  
-  <!-- Librería externa -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
-  
-  <!-- CSS -->
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 <div class="wrap">
   <h1>Generador de Informes SARLAFT</h1>
-  <div class="sub">Pega la noticia → la IA extrae los datos → completas lo manual → exportas PDF</div>
+  <div class="sub">Pega una o más noticias → la IA extrae los datos → completas lo manual → exportas PDF</div>
 
-  <!-- Panel API Key -->
   <div class="panel no-print" id="keyPanel">
     <label>Tu API Key de Google Gemini (gratis, sin tarjeta)</label>
     <input type="text" id="apiKey" placeholder="AIza...">
-    <div class="hint">Consíguela gratis en aistudio.google.com/apikey (con tu cuenta Google). Se guarda solo en tu navegador.</div>
+    <div class="hint">Consíguela gratis en aistudio.google.com/apikey. Se guarda solo en tu navegador.</div>
     <button onclick="guardarKey()">Guardar key</button>
     <span id="keyStatus" style="font-size:12px;color:var(--gray);margin-left:10px;"></span>
   </div>
 
-  <!-- Panel entrada -->
   <div class="panel no-print" id="inputPanel">
-    <label>Link de la noticia</label>
-    <input type="text" id="link" placeholder="https://...">
-    <label>Texto completo de la noticia (copia y pega el artículo)</label>
-    <textarea id="articulo" placeholder="Pega aquí el contenido de la noticia..."></textarea>
-    <div class="hint">Copia el texto directamente de la página de la noticia para máxima precisión.</div>
-    <button id="btnAnalizar" onclick="analizar()">Analizar con IA</button>
-    <span id="status" style="font-size:12px;color:var(--gray);margin-left:10px;"></span>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <label style="margin:0;font-size:14px;font-weight:700;">Noticias a analizar</label>
+      <button onclick="agregarNoticia()" style="padding:7px 14px;font-size:12px;">+ Agregar noticia</button>
+    </div>
+    <div id="noticias-container"></div>
+    <div style="margin-top:16px;">
+      <button id="btnAnalizar" onclick="analizarTodas()">Analizar con IA</button>
+      <span id="status" style="font-size:12px;color:var(--gray);margin-left:10px;"></span>
+    </div>
   </div>
 
-  <!-- Reporte -->
-  <div id="report">
-    <div class="cover">
-      <h2 id="r-titulo">—</h2>
-      <div class="meta">
-        <span>📅 <span id="r-fecha">—</span></span>
-        <span>📍 <span id="r-lugar">—</span></span>
-        <span>📰 <span id="r-medio">—</span></span>
-      </div>
-    </div>
-
-    <div class="resumen">
-      <h3>Resumen general</h3>
-      <p id="r-resumen"></p>
-      <h3 style="margin-top:14px;">Hechos clave</h3>
-      <ul id="r-hechos"></ul>
-    </div>
-
-    <div id="personas"></div>
-
+  <div id="report" style="display:none;">
+    <div id="reportes-container"></div>
     <div class="btn-group no-print">
       <button class="secondary" onclick="volver()">← Editar / volver</button>
       <button class="gold" onclick="exportarPDF()">📄 Generar PDF</button>
@@ -65,8 +41,6 @@
     <footer>Informe generado internamente — SARLAFT · Confidencial</footer>
   </div>
 </div>
-
-<!-- JavaScript -->
 <script src="script.js"></script>
 </body>
 </html>
