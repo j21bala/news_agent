@@ -1,7 +1,0 @@
-pandas
-requests
-beautifulsoup4
-lxml
-reportlab
-python-dotenv
-spacy
