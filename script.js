@@ -3,17 +3,47 @@ let noticiaCount = 0;
 
 window.onload = function () {
   const saved = localStorage.getItem('gemini_key');
-  if (saved) {
-    document.getElementById('apiKey').value = saved;
-    document.getElementById('keyStatus').textContent = 'Key cargada ✓';
-  }
+  if (saved) document.getElementById('apiKey').value = saved;
+  const savedGroq = localStorage.getItem('groq_key');
+  if (savedGroq) document.getElementById('apiKeyGroq').value = savedGroq;
+  const savedTavily = localStorage.getItem('tavily_key');
+  if (savedTavily) document.getElementById('apiKeyTavily').value = savedTavily;
+  const prov = localStorage.getItem('proveedor') || 'gemini';
+  document.getElementById('proveedor').value = prov;
+  cambiarProveedor();
+  actualizarKeyStatus();
   agregarNoticia();
 };
 
+function cambiarProveedor() {
+  const prov = document.getElementById('proveedor').value;
+  localStorage.setItem('proveedor', prov);
+  document.getElementById('bloque-gemini').style.display = prov === 'gemini' ? 'block' : 'none';
+  document.getElementById('bloque-groq').style.display = prov === 'groq' ? 'block' : 'none';
+  actualizarKeyStatus();
+}
+
+function actualizarKeyStatus() {
+  const prov = document.getElementById('proveedor').value;
+  const key = prov === 'gemini'
+    ? localStorage.getItem('gemini_key')
+    : (localStorage.getItem('groq_key') && localStorage.getItem('tavily_key'));
+  document.getElementById('keyStatus').textContent = key ? 'Key cargada ✓' : '';
+}
+
 function guardarKey() {
-  const k = document.getElementById('apiKey').value.trim();
-  if (!k) { alert('Pega tu API key primero.'); return; }
-  localStorage.setItem('gemini_key', k);
+  const prov = document.getElementById('proveedor').value;
+  if (prov === 'gemini') {
+    const k = document.getElementById('apiKey').value.trim();
+    if (!k) { alert('Pega tu API key primero.'); return; }
+    localStorage.setItem('gemini_key', k);
+  } else {
+    const kGroq = document.getElementById('apiKeyGroq').value.trim();
+    const kTavily = document.getElementById('apiKeyTavily').value.trim();
+    if (!kGroq || !kTavily) { alert('Pega la API key de Groq y de Tavily.'); return; }
+    localStorage.setItem('groq_key', kGroq);
+    localStorage.setItem('tavily_key', kTavily);
+  }
   document.getElementById('keyStatus').textContent = 'Key guardada ✓';
 }
 
@@ -43,8 +73,18 @@ function eliminarNoticia(id) {
 }
 
 async function analizarTodas() {
-  const apiKey = document.getElementById('apiKey').value.trim();
-  if (!apiKey) { alert('Primero pega y guarda tu API key de Gemini.'); return; }
+  const proveedor = document.getElementById('proveedor').value;
+  let keys;
+  if (proveedor === 'gemini') {
+    keys = { gemini: document.getElementById('apiKey').value.trim() };
+    if (!keys.gemini) { alert('Primero pega y guarda tu API key de Gemini.'); return; }
+  } else {
+    keys = {
+      groq: document.getElementById('apiKeyGroq').value.trim(),
+      tavily: document.getElementById('apiKeyTavily').value.trim()
+    };
+    if (!keys.groq || !keys.tavily) { alert('Primero pega y guarda tu API key de Groq y de Tavily.'); return; }
+  }
 
   const items = document.querySelectorAll('.noticia-item');
   if (items.length === 0) { alert('Agrega al menos una noticia.'); return; }
@@ -73,7 +113,7 @@ async function analizarTodas() {
     const n = noticias[i];
     statusEl.textContent = `Analizando noticia ${i + 1} de ${noticias.length}...`;
     try {
-      const result = await analizarNoticia(apiKey, n.link, n.texto);
+      const result = await analizarNoticia(proveedor, keys, n.link, n.texto);
       result._link = n.link;
       reportes.push(result);
     } catch (e) {
@@ -91,8 +131,13 @@ async function analizarTodas() {
   document.getElementById('report').style.display = 'block';
 }
 
-async function analizarNoticia(apiKey, link, articulo) {
-  const prompt = `Eres un analista de riesgo SARLAFT. Te doy el texto de una noticia. No te quedes solo con este texto: usa la búsqueda de Google para investigar más sobre este mismo hecho y las personas mencionadas (otros medios que lo cubrieron, notas de seguimiento, procesos judiciales, etc.) y complementa el análisis con esa información adicional.
+async function analizarNoticia(proveedor, keys, link, articulo) {
+  if (proveedor === 'groq') return analizarNoticiaGroq(keys, link, articulo);
+  return analizarNoticiaGemini(keys.gemini, link, articulo);
+}
+
+function construirPrompt(link, articulo, conBusqueda) {
+  return `Eres un analista de riesgo SARLAFT. ${conBusqueda ? 'Te doy el texto de una noticia. No te quedes solo con este texto: usa la búsqueda de Google para investigar más sobre este mismo hecho y las personas mencionadas (otros medios que lo cubrieron, notas de seguimiento, procesos judiciales, etc.) y complementa el análisis con esa información adicional.' : 'Analiza la siguiente noticia.'}
 
 Responde SOLO con un JSON válido, sin texto adicional, sin markdown.
 
@@ -102,7 +147,7 @@ Estructura:
   "medio": "Medio",
   "fecha": "Fecha",
   "lugar": "Ciudad, departamento, país",
-  "resumen": "Resumen de 3-4 frases, incorporando lo relevante encontrado en otras fuentes",
+  "resumen": "Resumen de 3-4 frases${conBusqueda ? ', incorporando lo relevante encontrado en otras fuentes' : ''}",
   "hechos_clave": ["hecho 1","hecho 2","hecho 3"],
   "personas": [
     {
@@ -115,11 +160,14 @@ Estructura:
   ],
   "fuentes_consultadas": ["URL 1", "URL 2", "..."]
 }
-
-En "fuentes_consultadas" incluye el link original que te doy más los links de las fuentes adicionales que hayas consultado en tu investigación.
+${conBusqueda ? 'En "fuentes_consultadas" incluye el link original que te doy más los links de las fuentes adicionales que hayas consultado en tu investigación.' : 'En "fuentes_consultadas" incluye únicamente el link original que te doy.'}
 
 Noticia (link: ${link}):
 """${articulo}"""`;
+}
+
+async function analizarNoticiaGemini(apiKey, link, articulo) {
+  const prompt = construirPrompt(link, articulo, true);
 
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
     method: 'POST',
@@ -149,6 +197,79 @@ Noticia (link: ${link}):
   const grounding = candidate.groundingMetadata?.groundingChunks || [];
   const fuentesGrounding = grounding.map(g => g.web?.uri).filter(Boolean);
   const todas = new Set([...(data.fuentes_consultadas || []), ...fuentesGrounding]);
+  data.fuentes_consultadas = Array.from(todas);
+
+  return data;
+}
+
+async function buscarTavily(apiKey, query) {
+  const response = await fetch('https://api.tavily.com/search', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      api_key: apiKey,
+      query: query,
+      search_depth: 'basic',
+      max_results: 5
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error('Tavily ' + response.status + ': ' + err.substring(0, 120));
+  }
+
+  const json = await response.json();
+  return json.results || [];
+}
+
+async function analizarNoticiaGroq(keys, link, articulo) {
+  // 1. Buscar fuentes adicionales sobre la misma noticia con Tavily.
+  const query = (articulo.split(/\n|\. /)[0] || articulo).substring(0, 200);
+  let resultadosBusqueda = [];
+  try {
+    resultadosBusqueda = await buscarTavily(keys.tavily, query);
+  } catch (e) {
+    // Si Tavily falla, seguimos solo con el texto original.
+    resultadosBusqueda = [];
+  }
+
+  const fuentesTexto = resultadosBusqueda.length
+    ? resultadosBusqueda.map((r, i) => `Fuente ${i + 1}: ${r.title}\nURL: ${r.url}\nContenido: ${(r.content || '').substring(0, 500)}`).join('\n\n')
+    : 'No se encontraron fuentes adicionales.';
+
+  const prompt = `${construirPrompt(link, articulo, false)}
+
+Además del texto anterior, aquí tienes resultados de una búsqueda web sobre el mismo tema. Úsalos para complementar el resumen, los hechos clave y el análisis de riesgo, y agrega sus URLs a "fuentes_consultadas" junto con el link original:
+
+${fuentesTexto}`;
+
+  const response = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Authorization': `Bearer ${keys.groq}`
+    },
+    body: JSON.stringify({
+      model: 'llama-3.3-70b-versatile',
+      messages: [{ role: 'user', content: prompt }],
+      response_format: { type: 'json_object' }
+    })
+  });
+
+  if (!response.ok) {
+    const err = await response.text();
+    throw new Error('API ' + response.status + ': ' + err.substring(0, 120));
+  }
+
+  const json = await response.json();
+  let text = json.choices[0].message.content.trim();
+  text = text.replace(/```json|```/g, '').trim();
+  const data = JSON.parse(text);
+
+  // Complementa fuentes_consultadas con las URLs reales de Tavily, por si el modelo no las listó todas.
+  const fuentesTavily = resultadosBusqueda.map(r => r.url).filter(Boolean);
+  const todas = new Set([...(data.fuentes_consultadas || []), ...fuentesTavily]);
   data.fuentes_consultadas = Array.from(todas);
 
   return data;
