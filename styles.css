@@ -131,6 +131,10 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .resumen ul { font-size: 14px; line-height: 1.7; margin: 8px 0 0 20px; padding: 0; color: var(--navy2); }
 .resumen ul li { margin-bottom: 4px; }
 
+.fuentes-consultadas ul { word-break: break-all; }
+.fuentes-consultadas a { color: var(--teal); text-decoration: none; }
+.fuentes-consultadas a:hover { text-decoration: underline; }
+
 /* Persona card */
 .persona-card {
   background: var(--card);
@@ -222,8 +226,15 @@ footer {
 }
 
 /* ===== PRINT ===== */
+@page {
+  size: A4;
+  margin: 14mm 12mm;
+}
+
 @media print {
   .no-print { display: none !important; }
+
+
   body { padding: 0; background: #fff; margin: 0; }
   .wrap { max-width: 100%; }
   #report { display: block !important; padding: 20px 25px; }
@@ -243,4 +254,21 @@ footer {
   .tabla-datos { display: block !important; }
   .reporte-bloque { page-break-after: always; }
   .reporte-bloque:last-child { page-break-after: avoid; }
+}
+
+.pdf-export .no-print{
+    display:none !important;
+}
+
+.pdf-export footer{
+    display:block !important;
+}
+
+.pdf-export .reporte-bloque:last-child{
+    page-break-after:auto;
+}
+
+.pdf-export .persona-card{
+    break-inside: avoid;
+    page-break-inside: avoid;
 }

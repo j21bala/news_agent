@@ -92,7 +92,9 @@ async function analizarTodas() {
 }
 
 async function analizarNoticia(apiKey, link, articulo) {
-  const prompt = `Eres un analista de riesgo SARLAFT. Analiza la siguiente noticia y responde SOLO con un JSON válido, sin texto adicional, sin markdown.
+  const prompt = `Eres un analista de riesgo SARLAFT. Te doy el texto de una noticia. No te quedes solo con este texto: usa la búsqueda de Google para investigar más sobre este mismo hecho y las personas mencionadas (otros medios que lo cubrieron, notas de seguimiento, procesos judiciales, etc.) y complementa el análisis con esa información adicional.
+
+Responde SOLO con un JSON válido, sin texto adicional, sin markdown.
 
 Estructura:
 {
@@ -100,7 +102,7 @@ Estructura:
   "medio": "Medio",
   "fecha": "Fecha",
   "lugar": "Ciudad, departamento, país",
-  "resumen": "Resumen de 3-4 frases",
+  "resumen": "Resumen de 3-4 frases, incorporando lo relevante encontrado en otras fuentes",
   "hechos_clave": ["hecho 1","hecho 2","hecho 3"],
   "personas": [
     {
@@ -110,8 +112,11 @@ Estructura:
       "analisis_riesgo": "análisis corto de 2-3 frases",
       "nivel_riesgo_sugerido": "alto, medio o bajo"
     }
-  ]
+  ],
+  "fuentes_consultadas": ["URL 1", "URL 2", "..."]
 }
+
+En "fuentes_consultadas" incluye el link original que te doy más los links de las fuentes adicionales que hayas consultado en tu investigación.
 
 Noticia (link: ${link}):
 """${articulo}"""`;
@@ -119,7 +124,10 @@ Noticia (link: ${link}):
   const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-latest:generateContent?key=${apiKey}`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: prompt }] }],
+      tools: [{ google_search: {} }]
+    })
   });
 
   if (!response.ok) {
@@ -128,9 +136,22 @@ Noticia (link: ${link}):
   }
 
   const json = await response.json();
-  let text = json.candidates[0].content.parts[0].text.trim();
+  const candidate = json.candidates[0];
+  let text = (candidate.content.parts || [])
+    .map(p => p.text || '')
+    .join('')
+    .trim();
   text = text.replace(/```json|```/g, '').trim();
-  return JSON.parse(text);
+  const data = JSON.parse(text);
+
+  // Complementa fuentes_consultadas con los enlaces reales usados por la búsqueda (grounding),
+  // por si el modelo no los listó todos en el JSON.
+  const grounding = candidate.groundingMetadata?.groundingChunks || [];
+  const fuentesGrounding = grounding.map(g => g.web?.uri).filter(Boolean);
+  const todas = new Set([...(data.fuentes_consultadas || []), ...fuentesGrounding]);
+  data.fuentes_consultadas = Array.from(todas);
+
+  return data;
 }
 
 function renderTodosReportes() {
@@ -167,6 +188,18 @@ function buildReporteHTML(data, ri) {
       ${personasHTML}
     </div>
     <button class="add-persona-btn no-print" onclick="agregarPersona(${ri})">+ Agregar involucrado</button>
+    ${buildFuentesHTML(data.fuentes_consultadas)}
+  `;
+}
+
+function buildFuentesHTML(fuentes) {
+  if (!fuentes || fuentes.length === 0) return '';
+  const items = fuentes.map(f => `<li><a href="${f}" target="_blank" rel="noopener">${f}</a></li>`).join('');
+  return `
+    <div class="resumen fuentes-consultadas">
+      <h3>Fuentes consultadas</h3>
+      <ul>${items}</ul>
+    </div>
   `;
 }
 
@@ -331,32 +364,35 @@ function volver() {
   document.getElementById('report').style.display = 'none';
 }
 
-function exportarPDF() {
-  if (!validarCamposObligatorios()) {
-    alert('Completa el Tipo y Número de identificación de todos los involucrados antes de exportar.');
-    return;
-  }
+function exportarPDF(){
 
-  const btn = document.querySelector('.gold');
-  btn.textContent = '⏳ Generando PDF...';
-  btn.disabled = true;
+    if(!validarCamposObligatorios()){
+        alert("Completa el Tipo y Número de identificación.");
+        return;
+    }
 
-  const element = document.getElementById('report');
+    const reporte = document.getElementById("report");
+    const btn = document.getElementById("btnExportar");
+    const tituloOriginal = document.title;
 
-  html2pdf().set({
-    margin: [8, 8, 8, 8],
-    filename: (reportes[0]?.titulo || 'informe_sarlaft').substring(0, 40).replace(/[^a-zA-Z0-9]/g, '_') + '.pdf',
-    image: { type: 'jpeg', quality: 0.97 },
-    html2canvas: { scale: 2, useCORS: true, letterRendering: true, logging: false },
-    jsPDF: { unit: 'mm', format: 'a4', orientation: 'portrait' },
-    pagebreak: { mode: ['avoid-all', 'css', 'legacy'] }
-  }).from(element).save().then(() => {
-    btn.textContent = '📄 Generar PDF';
-    btn.disabled = false;
-  }).catch(err => {
-    console.error(err);
-    alert('Error generando el PDF.');
-    btn.textContent = '📄 Generar PDF';
-    btn.disabled = false;
-  });
+    // El nombre que el usuario ponga aquí es el que el navegador sugiere
+    // por defecto al guardar el PDF ("Guardar como PDF" en el diálogo de impresión).
+    const nombreArchivo = (reportes[0]?.titulo || "Informe_SARLAFT").replace(/[^\w]/g, "_");
+    document.title = nombreArchivo;
+
+    reporte.classList.add("pdf-export");
+
+    const limpiar = () => {
+        reporte.classList.remove("pdf-export");
+        document.title = tituloOriginal;
+        window.removeEventListener("afterprint", limpiar);
+    };
+    window.addEventListener("afterprint", limpiar);
+
+    // Genera el PDF con el motor de impresión nativo del navegador:
+    // texto real y seleccionable, mismo diseño que ves en pantalla.
+    window.print();
+
+    // Respaldo por si el navegador no dispara "afterprint" (algunos móviles).
+    setTimeout(limpiar, 1500);
 }
