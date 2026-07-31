@@ -135,6 +135,63 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .fuentes-consultadas a { color: var(--teal); text-decoration: none; }
 .fuentes-consultadas a:hover { text-decoration: underline; }
 
+/* Encabezado del informe (título + objetivo) */
+.informe-header {
+  margin-bottom: 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+.informe-header h2 {
+  font-size: 16px;
+  font-weight: 800;
+  color: var(--navy);
+  margin-bottom: 6px;
+}
+.informe-header p {
+  font-size: 12px;
+  color: var(--gray);
+  line-height: 1.6;
+}
+
+/* Badge de estado en la tabla de datos */
+.badge-estado {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 3px 10px;
+  border-radius: 20px;
+  color: #fff;
+  display: inline-block;
+  white-space: nowrap;
+}
+.e-investigado { background: #3b5b7a; }
+.e-detenido { background: var(--mid); }
+.e-condenado { background: var(--danger); }
+.e-profugo { background: #6b21a8; }
+.e-fallecido { background: var(--gray); }
+.e-asesinado { background: #111827; }
+
+/* Justificación corta del nivel de riesgo */
+.justificacion {
+  font-size: 11px !important;
+  color: var(--gray) !important;
+  font-style: italic;
+  margin-top: 8px !important;
+}
+.justificacion strong { color: var(--gray) !important; font-weight: 600; }
+
+/* Cuadro de recomendación del analista */
+.recomendacion-box {
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #fdf8e9;
+  border-left: 4px solid var(--gold);
+  border-radius: 8px;
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--navy2);
+}
+.recomendacion-box strong { color: var(--navy); }
+
 /* Persona card */
 .persona-card {
   background: var(--card);
@@ -246,7 +303,7 @@ footer {
     border-radius: 0;
     padding: 25px 28px;
   }
-  .badge, .resumen { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
+  .badge, .resumen, .badge-estado, .recomendacion-box { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }
   .edit-fields { display: none !important; }
   .persona-card { break-inside: avoid; page-break-inside: avoid; box-shadow: none; }
   .persona-actions { display: none !important; }
