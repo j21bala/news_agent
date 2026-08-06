@@ -150,6 +150,7 @@ Reglas de redacción (aplican siempre, sin importar cuántas fuentes tengas):
 - "analisis_riesgo" de cada persona: mínimo 3 frases que digan explícitamente: (1) por qué cargos, delitos o conductas específicas está siendo investigada/procesada esa persona (nombra el delito o la conducta, no solo "irregularidades"), (2) a qué organización, empresa, contrato o red está vinculada, y (3) por qué eso representa un riesgo SARLAFT concreto (lavado de activos, financiación de actividades ilícitas, testaferrato, etc.). No aceptes frases genéricas sin especificar cargos y vínculos.
 - "justificacion_riesgo" de cada persona: 1 frase corta y concreta explicando en qué te basaste para asignar el nivel alto/medio/bajo (ej. "Alto por vínculo directo con contratación pública y proceso penal activo").
 - "nombre" de cada persona: SIEMPRE su nombre completo (nombres y apellidos), nunca solo el primer nombre o un alias. Si la noticia no trae el nombre completo, investiga en internet para encontrarlo y complétalo; solo si tras buscar no lo encuentras en ninguna fuente, deja el nombre tal como aparece en la noticia.
+- "rol_en_hechos" de cada persona: SIEMPRE debe contener el/los delito(s) o cargo(s) penales específicos que se le imputan o por los que está siendo investigada/procesada (ej. "Hurto calificado y agravado, concierto para delinquir" o "Estafa, falsedad en documento privado"). NUNCA describas aquí su rol, profesión, cargo público o qué hizo en términos generales — eso va en "cargo_o_actividad". Si la noticia no especifica el delito exacto, infiere el tipo penal más ajustado a la conducta narrada (ej. si desviaron fondos públicos, usa "peculado"; si recibieron dinero indebido, usa "cohecho" o "enriquecimiento ilícito", etc.); nunca dejes este campo vacío ni con una descripción de rol en vez de un delito.
 
 Responde SOLO con un JSON válido, sin texto adicional, sin markdown fuera de los campos de texto.
 
@@ -164,7 +165,7 @@ Estructura:
   "personas": [
     {
       "nombre": "Nombre completo (alias si aplica)",
-      "rol_en_hechos": "qué hizo / qué le imputan",
+      "rol_en_hechos": "delito(s) o cargo(s) específicos que se le imputan o por los que está siendo investigado formalmente (nunca describas aquí su rol, cargo o profesión, solo el delito)",
       "cargo_o_actividad": "cargo o actividad",
       "analisis_riesgo": "cargos/delitos específicos + organización o red a la que está vinculada + riesgo SARLAFT concreto",
       "estado_proceso": "Investigado | Detenido | Condenado | Prófugo | Fallecido | Asesinado",

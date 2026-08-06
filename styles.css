@@ -212,6 +212,7 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 }
 .p-head .info { flex: 1; }
 .p-head .info .nombre { font-weight: 700; font-size: 15px; color: var(--navy); }
+.p-head .info .nombre .alias-tag { font-weight: 500; font-size: 12px; font-style: italic; color: var(--gray); }
 .p-head .info .cargo { font-size: 12px; color: var(--gray); }
 .p-head .badge { font-size: 11px; font-weight: 700; padding: 4px 12px; border-radius: 20px; color: #fff; }
 .b-alto { background: var(--danger); }
